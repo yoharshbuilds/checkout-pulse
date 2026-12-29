@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>razorpay / checkout-pulse — Live ACE & Magic Checkout Field Audit</title>
+  <meta name="description" content="Headless Chrome + WebMCP field audit across 10 live Razorpay ACE & Magic Checkout D2C brands, built by Harsh Shah.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="brand">
+        <span class="rzp-mark">R</span>
+        <span class="brand-title">razorpay <span class="slash">/</span> checkout-pulse</span>
+        <span class="pill-meta">live field audit · 29 Dec 2026</span>
+      </div>
+      <div class="author-bar">
+        <span>Built unasked by <strong>Harsh Shah</strong> (Product @ Plazza · BITS Pilani ’27)</span>
+        <a href="https://www.linkedin.com/in/harsh-shah-969b28288/" target="_blank" rel="noopener">LinkedIn ↗</a>
+        <a href="https://github.com/yoharshbuilds" target="_blank" rel="noopener">GitHub ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">AGENTIC COMMERCE ENGINE (ACE) &amp; MAGIC CHECKOUT · CLIENT-SIDE DIAGNOSTIC</div>
+      <h1>Your backend says 99.99% up.<br>Here is where real shoppers &amp; AI agents silently get stuck before your API is ever called.</h1>
+      <p class="lede">
+        I pointed a headless Chrome + WebMCP (<code>modelContext.registerTool</code>) checkout agent at <strong>10 live Indian D2C storefronts</strong> — all 6 brands named in Razorpay ACE’s Dec ’26 rollout plus 4 Magic Checkout merchants — stopping safely at the payment modal (zero fake orders). Below are the live traces, screenshots, SDK bugs in <code>magic-shopify.js</code>, and a live scanner you can run on any merchant right now.
+      </p>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num warn">3<span class="denom">/10</span></div>
+          <div class="stat-label">Opened Razorpay Magic Checkout cleanly on click</div>
+          <div class="stat-sub">Wonderchef, Blue Tokai &amp; Agaro (where a floating chat bubble overlaps the Razorpay CTA).</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num bad">1<span class="denom">/6</span></div>
+          <div class="stat-label">Dec ’26 ACE launch partners exposing <code>open_checkout</code></div>
+          <div class="stat-sub">Only Agaro published Razorpay’s WebMCP tool; overall 3/10 across all tested brands.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num bad">6<span class="denom">/10</span></div>
+          <div class="stat-label">Diverted checkout away from Razorpay Magic</div>
+          <div class="stat-sub">3 routed to Shopflo, Shiprocket, or GoKwik; 3 fell back to native Shopify <code>/checkouts/cn</code>.</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num mono">10,000<span class="denom">ms</span></div>
+          <div class="stat-label">Agent blindspot under <code>runOn: "interaction"</code></div>
+          <div class="stat-sub">On PDPs, <code>magic-shopify.js</code> waits for physical mouse/scroll events before loading <code>agentTools</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE INTERACTIVE SCANNER -->
+    <section class="scanner-box" id="scanner">
+      <div class="scanner-head">
+        <div>
+          <span class="section-tag">LIVE WORKER DIAGNOSTIC</span>
+          <h2>Scan any D2C storefront’s live Razorpay ACE &amp; Magic Checkout wiring</h2>
+          <p>Fetches the merchant’s live HTML in real time, parses uncommented <code>#RazorpayMagicCheckoutConfig</code>, checks <code>enableAgentTools</code>, <code>magicSdk.runOn</code>, <code>Shopify.webmcp</code>, and detects competing checkout scripts.</p>
+        </div>
+      </div>
+
+      <form id="scan-form" class="scan-form">
+        <input id="scan-input" type="text" placeholder="Enter any storefront domain (e.g. myborosil.com, boat-lifestyle.com, wonderchef.com)" value="myborosil.com" autocomplete="off" spellcheck="false" required>
+        <button type="submit" id="scan-btn">Scan Live Store →</button>
+      </form>
+
+      <div class="quick-chips">
+        <span class="chip-label">Try live:</span>
+        <button type="button" class="q-chip" data-url="myborosil.com">myborosil.com</button>
+        <button type="button" class="q-chip" data-url="mokobara.com">mokobara.com</button>
+        <button type="button" class="q-chip" data-url="www.wonderchef.com">wonderchef.com</button>
+        <button type="button" class="q-chip" data-url="bluetokaicoffee.com">bluetokaicoffee.com</button>
+        <button type="button" class="q-chip" data-url="agarolifestyle.com">agarolifestyle.com</button>
+        <button type="button" class="q-chip" data-url="neemans.com">neemans.com</button>
+        <button type="button" class="q-chip" data-url="www.boat-lifestyle.com">boat-lifestyle.com</button>
+      </div>
+
+      <div id="scan-output" class="scan-output hidden"></div>
+    </section>
+
+    <!-- 4 SDK & STOREFRONT ROOT CAUSES -->
+    <section class="findings-section">
+      <div class="section-header">
+        <span class="section-tag">WHAT ACTUALLY BROKE IN PRODUCTION</span>
+        <h2>Four silent failure modes our agent caught in <code>magic-shopify.js</code> &amp; live storefronts</h2>
+      </div>
+
+      <div class="findings-grid">
+        <article class="finding-card">
+          <div class="finding-top">
+            <span class="sev sev-crit">P0 · WEBMCP HANDSHAKE BUG</span>
+            <span class="code-ref">bluetokaicoffee.com/cart</span>
+          </div>
+          <h3>1. Calling <code>open_checkout()</code> opens the modal on screen, but returns <code>step: "opened_elsewhere"</code> error to the AI agent</h3>
+          <p>When our WebMCP agent invoked Razorpay’s registered <code>open_checkout({})</code> tool on Blue Tokai (₹600 cart), the Magic Checkout modal visibly opened — yet the tool promise resolved with an error telling the agent to reload the page (creating an infinite reload loop):</p>
+          <pre class="code-block">{
+  "ok": false,
+  "step": "opened_elsewhere",
+  "error": "not_available",
+  "context": {
+    "surface": "magic",
+    "last_error": "Checkout was opened outside this tool, so it has no agent tools. Ask the shopper to close it, or reload the page, then call open_checkout again."
+  }
+}</pre>
+          <div class="fix-line"><strong>Monday fix:</strong> If a background/pre-warmed checkout instance exists on <code>/cart</code>, adopt or re-bind its handle inside <code>a6()</code> instead of rejecting as <code>opened_elsewhere</code>.</div>
+        </article>
+
+        <article class="finding-card">
+          <div class="finding-top">
+            <span class="sev sev-crit">P0 · TOOL COLLISION &amp; BYPASS</span>
+            <span class="code-ref">nappadori.com · snitch.co.in · theflexnest.com</span>
+          </div>
+          <h3>2. Shopify’s <code>proceed_to_checkout</code> collides with Razorpay’s <code>open_checkout</code> (and bypasses Magic Checkout)</h3>
+          <p>Shopify’s <code>webmcp-4208d678.js</code> registers 12 tools including <code>proceed_to_checkout</code>, which navigates straight to native Shopify <code>/checkouts/cn/…</code>. Even on Nappa Dori — where Razorpay’s 13th tool (<code>open_checkout</code>) registered — standard checkout triggers &amp; Shopify’s default tool dump shoppers onto native Shopify checkout.</p>
+          <pre class="code-block">// Captured live on bluetokaicoffee.com &amp; nappadori.com:
+Shopify (12): [..., "update_cart", "proceed_to_checkout", ...]
+Razorpay (1): ["open_checkout"] // bound via [document, navigator].map(t =&gt; t.modelContext)</pre>
+          <div class="fix-line"><strong>Monday fix:</strong> Override/wrap <code>proceed_to_checkout</code> when Magic Checkout is active, and always register on <code>navigator.modelContext</code> (W3C/Chrome WebMCP target), not just the first truthy target in <code>[document, navigator]</code>.</div>
+        </article>
+
+        <article class="finding-card">
+          <div class="finding-top">
+            <span class="sev sev-high">P1 · LAZY-LOAD + PINCODE DEADLOCK</span>
+            <span class="code-ref">myborosil.com · wonderchef.com</span>
+          </div>
+          <h3>3. <code>magicSdk.runOn: "interaction"</code> hides <code>agentTools</code> for 10s, and PDP pincode gates refuse cart creation</h3>
+          <p>Borosil is one of the few stores with <code>"enableAgentTools": true</code> explicitly turned on (line 11117). Yet at <code>t = 1.8s</code> on PDPs, <code>window.Razorpay.agentTools</code> is <code>undefined</code> because <code>runOn: "interaction"</code> waits for human <code>mousemove</code>/<code>touchstart</code>/<code>wheel</code> (or a 10s timeout). Worse, Borosil’s PDP blocks <em>Add to Cart</em> behind a mandatory custom pincode input (<code>Please Enter Pincode</code>), causing <code>open_checkout</code> to refuse with <code>empty_cart</code>.</p>
+          <pre class="code-block">// Live config on myborosil.com (L11117):
+"settings": {
+  "enableAgentTools": true,
+  "magicSdk": { "runOn": "interaction" } // 10,000ms gate on non-/cart pages
+}</pre>
+          <div class="fix-line"><strong>Monday fix:</strong> Bypass the <code>runOn: "interaction"</code> wait immediately whenever <code>Boolean(navigator.modelContext)</code> is detected in the browser.</div>
+        </article>
+
+        <article class="finding-card">
+          <div class="finding-top">
+            <span class="sev sev-high">P1 · SILENT PARTNER DRIFT &amp; Z-INDEX</span>
+            <span class="code-ref">mokobara.com · innovist.com · agarolifestyle.com</span>
+          </div>
+          <h3>4. ACE press-release brands silently running competitor checkouts or covering the Razorpay CTA</h3>
+          <p>Razorpay’s API dashboard sees zero errors when a merchant swaps storefront scripts or adds a widget:</p>
+          <ul class="tight-list">
+            <li><strong>Mokobara (ACE Dec ’26 partner):</strong> Opens <strong>Shopflo</strong> (<code>checkout.shopflo.co</code>) + hits an immediate bot verification failure.</li>
+            <li><strong>Innovist (ACE Dec ’26 partner):</strong> Cart drawer opens <strong>Shiprocket / Fastrr</strong>; <strong>Neeman’s</strong> opens <strong>GoKwik</strong> despite loading <code>magic-shopify.js</code>.</li>
+            <li><strong>Agaro (ACE Dec ’26 partner):</strong> Magic Sidecart works, but a floating <code>AGARO TALK</code> chat widget sits <strong>directly on top of the Razorpay Checkout button</strong>.</li>
+          </ul>
+          <div class="fix-line"><strong>The product opportunity:</strong> Ship <em>Checkout Pulse</em> inside Razorpay Merchant Dashboard — a nightly Aspida-style headless shopper that catches hijacked selectors, z-index overlaps, and broken WebMCP flows before weekend traffic drops.</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 10 BRAND EVIDENCE MATRIX -->
+    <section class="brands-section" id="evidence">
+      <div class="section-header row-between">
+        <div>
+          <span class="section-tag">10-BRAND LIVE EVIDENCE</span>
+          <h2>Every storefront trace &amp; viewport capture</h2>
+        </div>
+        <div class="filter-bar" role="tablist">
+          <button class="f-btn active" data-filter="all">All (10)</button>
+          <button class="f-btn" data-filter="ace">ACE Dec ’26 Partners (6)</button>
+          <button class="f-btn" data-filter="rzp">Opened Razorpay (3)</button>
+          <button class="f-btn" data-filter="diverted">Diverted / Blocked (7)</button>
+        </div>
+      </div>
+
+      <div id="brands-grid" class="brands-grid"></div>
+    </section>
+
+    <!-- WHY I BUILT THIS -->
+    <section class="closing-note">
+      <div class="closing-inner">
+        <div>
+          <span class="section-tag">WHY I BUILT THIS UNASKED</span>
+          <h2>From running Product at a live Razorpay merchant (Plazza)</h2>
+          <p>
+            At Plazza (15-min pharmacies across Bengaluru), we run on Razorpay in production. With 0 QA engineers, I built an Aspida-style multi-app AI agent to test orders across our customer and store apps before customers hit bugs, alongside <strong>Registry</strong> — our internal Claude + MCP platform where non-engineers have shipped <strong>98 live internal tools</strong>.
+          </p>
+          <p>
+            Payments infrastructure is moving from API uptime to <strong>client-side &amp; agentic surface reliability</strong>. If useful to the teams building <strong>Razorpay ACE</strong> and <strong>Magic Checkout</strong>, I’d love 10 minutes to walk through what else we found.
+          </p>
+        </div>
+        <div class="contact-card">
+          <div class="contact-name">Harsh Shah</div>
+          <div class="contact-role">Product @ Plazza · BITS Pilani ’27</div>
+          <div class="contact-prev">Prev: All In Capital · Belong · Even Healthcare</div>
+          <div class="contact-links">
+            <a href="mailto:harshshah7752@gmail.com">harshshah7752@gmail.com</a>
+            <a href="tel:+918349065656">+91 8349065656</a>
+            <a href="https://www.linkedin.com/in/harsh-shah-969b28288/" target="_blank" rel="noopener">linkedin.com/in/harsh-shah-969b28288 ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- LIGHTBOX MODAL -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true">
+    <button class="lb-close" id="lb-close" aria-label="Close image">✕</button>
+    <img id="lb-img" src="" alt="">
+    <div id="lb-caption" class="lb-caption"></div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
